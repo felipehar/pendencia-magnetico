@@ -4,8 +4,6 @@ from sqlalchemy import text
 import os
 from prefect import flow, task
 from prefect.variables import Variable
-from prefect.states import Cancelled
-from datetime import datetime, timedelta
 
 
 @task(name='carregar_no_banco')
@@ -62,9 +60,9 @@ def tratar_projeto_arquivos(csv_path: str) -> pd.DataFrame:
     return df
 
 @task(name='carregar_projeto_arquivos_no_banco')
-def carregar_projeto_arquivos_no_banco(pasta_extracao_geoex):
-    # variable_cartao_projetista = Variable.get('cartao-projetista')
-    # pasta_extracao_geoex = variable_cartao_projetista.get('pasta_extracao_geoex')
+def carregar_projeto_arquivos_no_banco():
+    variable_cartao_projetista = Variable.get('cartao-projetista')
+    pasta_extracao_geoex = variable_cartao_projetista.get('pasta_extracao_geoex')
     pasta_geoex = f'C:\\Users\\{os.getlogin()}{pasta_extracao_geoex}'
     arq_em_curso = f'{pasta_geoex}ProjetosArquivosEmCurso.csv'
     df_em_curso = tratar_projeto_arquivos(arq_em_curso)
@@ -83,18 +81,7 @@ def carregar_projeto_arquivos_no_banco(pasta_extracao_geoex):
 
 @flow(name='prd_cpr_atualizar_pendencias_magneticos')
 def main():
-    variable_cartao_projetista = Variable.get('cartao-projetista')
-    pasta_extracao_geoex = variable_cartao_projetista.get('pasta_extracao_geoex')
-    pasta_geoex = f'C:\\Users\\{os.getlogin()}{pasta_extracao_geoex}'
-    arq_em_curso = f'{pasta_geoex}ProjetosArquivosEmCurso.csv'
-    arq_nao_contratados = f'{pasta_geoex}ProjetosArquivosNaoContratados.csv'
-    arq_exerc_anterior = f'{pasta_geoex}ProjetosArquivosExercicioAnterio.csv'
-
-    max_update_datetime = datetime.fromtimestamp(min([os.path.getmtime(file) for file in [arq_em_curso, arq_nao_contratados, arq_exerc_anterior]]))
-    if datetime.now() - max_update_datetime > timedelta(hours=1):
-        return Cancelled(message='Execução sem necessidade de atualizar dados.')
-    
-    carregar_projeto_arquivos_no_banco(pasta_extracao_geoex)
+    carregar_projeto_arquivos_no_banco()
     replace_table_from_view('PRD_INS_ELB_NOTAS_PENDENCIAS_MAGNETICO_VW', 'PRD_INS_ELB_NOTAS_PENDENCIAS_MAGNETICO', schema='U621267')
 
 if __name__ == '__main__':

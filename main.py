@@ -67,15 +67,15 @@ def carregar_projeto_arquivos_no_banco():
     variable_cartao_projetista = Variable.get('cartao-projetista')
     pasta_extracao_geoex = variable_cartao_projetista.get('pasta_extracao_geoex')
     pasta_geoex = f'C:\\Users\\{os.getlogin()}{pasta_extracao_geoex}'
-    arq_em_curso = f'{pasta_geoex}PROJETOS_ARQUIVOS_EM_CURSO.csv'
+    arq_em_curso = f'{pasta_geoex}ProjetosArquivosEmCurso.csv'
     df_em_curso = tratar_projeto_arquivos(arq_em_curso)
     df_em_curso['JOB_FONTE'] = 'EM_CURSO'
 
-    arq_nao_contratados = f'{pasta_geoex}PROJETOS_ARQUIVOS_NAO_CONTRATADOS.csv'
+    arq_nao_contratados = f'{pasta_geoex}ProjetosArquivosNaoContratados.csv'
     df_nao_contratados = tratar_projeto_arquivos(arq_nao_contratados)
     df_nao_contratados['JOB_FONTE'] = 'NAO_CONTRATADOS'
 
-    arq_exerc_anterior = f'{pasta_geoex}PROJETOS_ARQUIVOS_EXERCICIO_ANTERIOR.csv'
+    arq_exerc_anterior = f'{pasta_geoex}ProjetosArquivosExercicioAnterio.csv'
     df_exerc_anterior = tratar_projeto_arquivos(arq_exerc_anterior)
     df_exerc_anterior['JOB_FONTE'] = 'EXERCICIO_ANTERIOR'
 

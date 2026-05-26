@@ -80,6 +80,24 @@ def carregar_projeto_arquivos_no_banco():
     df_exerc_anterior['JOB_FONTE'] = 'EXERCICIO_ANTERIOR'
 
     df_projetos_arquivos = pd.concat([df_em_curso, df_nao_contratados, df_exerc_anterior])
+    df_projetos_arquivos = df_projetos_arquivos[['PROJETOTEXT',
+        'NOTAOBRA',
+        'TITULO',
+        'A006',
+        'A006_PRIMEIRADATA',
+        'A006_ULTIMADATA',
+        'A006_ULTIMOUSUARIO',
+        'A006_DWG',
+        'A006_PDF',
+        'A006_IMG',
+        'JOB_FONTE',
+        'A022',
+        'A022_PRIMEIRADATA',
+        'A022_ULTIMADATA',
+        'A022_ULTIMOUSUARIO',
+        'A022_DWG',
+        'A022_PDF',
+        'A022_IMG']]
     carregar_no_banco(df_projetos_arquivos, schema='U621267', tabela='SIS_GEX_PROJETOARQUIVOS_A006', modo_carga='replace')
 
 @flow(name='prd_cpr_atualizar_pendencias_magneticos')
@@ -87,5 +105,5 @@ def main():
     carregar_projeto_arquivos_no_banco()
     replace_table_from_view('PRD_INS_ELB_NOTAS_PENDENCIAS_MAGNETICO_VW', 'PRD_INS_ELB_NOTAS_PENDENCIAS_MAGNETICO', schema='U621267')
 
-# if __name__ == '__main__':
-#     main()
+if __name__ == '__main__':
+    main()

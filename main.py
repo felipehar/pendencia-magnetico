@@ -64,7 +64,7 @@ def tratar_projeto_arquivos(csv_path: str) -> pd.DataFrame:
 
 @task(name='carregar_projeto_arquivos_no_banco')
 def carregar_projeto_arquivos_no_banco():
-    variable_cartao_projetista = Variable.get('cartao-projetista')
+    variable_cartao_projetista = Variable.get('pendencia-magnetico')
     pasta_extracao_geoex = variable_cartao_projetista.get('pasta_extracao_geoex')
     pasta_geoex = f'C:\\Users\\{os.getlogin()}{pasta_extracao_geoex}'
     arq_em_curso = f'{pasta_geoex}ProjetosArquivosEmCurso.csv'
@@ -104,6 +104,3 @@ def carregar_projeto_arquivos_no_banco():
 def main():
     carregar_projeto_arquivos_no_banco()
     replace_table_from_view('PRD_INS_ELB_NOTAS_PENDENCIAS_MAGNETICO_VW', 'PRD_INS_ELB_NOTAS_PENDENCIAS_MAGNETICO', schema='U621267')
-
-if __name__ == '__main__':
-    main()

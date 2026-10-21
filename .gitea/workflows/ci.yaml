@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+  PREFECT_API_URL: "http://10.219.120.183:1236/api"
+  PREFECT_UI_URL: "http://10.219.120.183:1236"
+
+jobs:
+  deploy-prefect:
+    name: Deploy Prefect
+    if: github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        shell: powershell
+        run: |
+          uv sync
+
+      - name: Verificar servico Prefect Server
+        shell: powershell
+        run: |
+          $svc = Get-Service 0_Prefect_127_1236 -ErrorAction SilentlyContinue
+          if ($svc -and $svc.Status -ne 'Running') {
+              Write-Host "Iniciando servico 0_Prefect_127_1236..."
+              Start-Service 0_Prefect_127_1236
+          }
+
+          $apiUrl = if ($env:PREFECT_API_URL) { $env:PREFECT_API_URL } else { "http://10.219.120.183:1236/api" }
+          Write-Host "Aguardando Prefect Server em $apiUrl/health..."
+
+          $maxAttempts = 15
+          $attempt = 0
+          $online = $false
+          while (-not $online -and $attempt -lt $maxAttempts) {
+              $attempt++
+              try {
+                  $resp = Invoke-RestMethod -Uri "$apiUrl/health" -TimeoutSec 3 -ErrorAction Stop
+                  if ($resp) {
+                      $online = $true
+                      Write-Host "Prefect Server ativo na tentativa $attempt."
+                      break
+                  }
+              } catch {
+                  Start-Sleep -Seconds 2
+              }
+          }
+
+          if (-not $online) {
+              Write-Error "Prefect Server nao respondeu em $apiUrl/health"
+              exit 1
+          }
+
+          # Garante que o work pool 'sep' e a fila 'queue_sync' existem
+          try {
+              Invoke-RestMethod -Uri "$apiUrl/work_pools/sep" -ErrorAction Stop | Out-Null
+          } catch {
+              Write-Host "Criando work pool 'sep'..."
+              Invoke-RestMethod -Uri "$apiUrl/work_pools/" -Method POST -Body '{"name": "sep", "type": "process"}' -ContentType "application/json" | Out-Null
+          }
+
+          try {
+              Invoke-RestMethod -Uri "$apiUrl/work_pools/sep/queues/queue_sync" -ErrorAction Stop | Out-Null
+          } catch {
+              Write-Host "Criando fila 'queue_sync'..."
+              Invoke-RestMethod -Uri "$apiUrl/work_pools/sep/queues" -Method POST -Body '{"name": "queue_sync"}' -ContentType "application/json" | Out-Null
+          }
+
+      - name: Sincronizar arquivos para o diretorio do worker
+        shell: powershell
+        run: |
+          $target = "C:\Users\u354074\Documents\Repositorios\prefect-projects\subprojects\pendencia-magnetico-master"
+          if (Test-Path $target) {
+              Write-Host "Atualizando arquivos do projeto em $target..."
+              robocopy . $target /E /XD .git .venv __pycache__ /XF .env /R:1 /W:1 | Out-Null
+              if ($LASTEXITCODE -ge 8) {
+                  Write-Error "Falha ao copiar arquivos para $target (codigo $LASTEXITCODE)"
+              } else {
+                  Write-Host "Arquivos atualizados com sucesso em $target."
+              }
+          }
+
+      - name: Registrar deployment
+        shell: powershell
+        run: |
+          $apiUrl = if ($env:PREFECT_API_URL) { $env:PREFECT_API_URL } else { "http://10.219.120.183:1236/api" }
+          $uiUrl  = if ($env:PREFECT_UI_URL)  { $env:PREFECT_UI_URL }  else { "http://10.219.120.183:1236" }
+          $env:PREFECT_API_URL = $apiUrl
+          $env:PREFECT_UI_URL  = $uiUrl
+
+          Write-Host "Executando prefect deploy..."
+          uv run prefect deploy --name vps-transferencia-dados-local --no-prompt
+
+      - name: Checar deployment
+        shell: powershell
+        run: |
+          $apiUrl = if ($env:PREFECT_API_URL) { $env:PREFECT_API_URL } else { "http://10.219.120.183:1236/api" }
+          $env:PREFECT_API_URL = $apiUrl

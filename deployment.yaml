@@ -1,0 +1,31 @@
+name: '{{ $PROJECT_NAME }}'
+
+build: null
+push: null
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: '{{ $PREFECT_PROJECTS_ROOT }}\subprojects\{{ $PROJECT_NAME }}-master'
+      
+definitions:
+  work_pool: &default_work_pool
+    name: elaboracao_projetos
+    work_queue_name: default
+    job_variables:
+      command: '{{ $PREFECT_PROJECTS_ROOT }}\subprojects\{{ $PROJECT_NAME }}-master\.venv\Scripts\python.exe -m prefect.engine'
+
+deployments:
+  - name: '{{ $PROJECT_NAME }}'
+    version: null
+    tags: ["projetos"]
+    concurrency_limit: 1
+    concurrency_options:
+      collision_strategy: CANCEL_NEW
+    description: Sobe ProjetoArquivos.csv no SAPHana e gera tabela de pendências de magnéticos em seguida, a partir da view.
+    entrypoint: "{{ $PREFECT_PROJECTS_ROOT }}/subprojects/{{ $PROJECT_NAME }}-master/main.py:main"
+    parameters: {}
+    schedules:
+      - slug: '{{ $PROJECT_NAME }}'
+        cron: "20 10-19/2 * * 1-5"
+        timezone: "America/Sao_Paulo"
+    work_pool: *default_work_pool

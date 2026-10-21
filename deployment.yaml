@@ -10,7 +10,7 @@ pull:
 definitions:
   work_pool: &default_work_pool
     name: elaboracao_projetos
-    work_queue_name: default
+    work_queue_name: queue_all
     job_variables:
       command: '{{ $PREFECT_PROJECTS_ROOT }}\subprojects\{{ $PROJECT_NAME }}-master\.venv\Scripts\python.exe -m prefect.engine'
 

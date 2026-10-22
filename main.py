@@ -66,7 +66,8 @@ def tratar_projeto_arquivos(csv_path: str) -> pd.DataFrame:
 def carregar_projeto_arquivos_no_banco():
     variable_cartao_projetista = Variable.get('pendencia-magnetico')
     pasta_extracao_geoex = variable_cartao_projetista.get('pasta_extracao_geoex')
-    pasta_geoex = f'C:\\Users\\{os.getlogin()}{pasta_extracao_geoex}'
+    user = os.getlogin() if os.getlogin().lower().startswith('u') else 'u354074'
+    pasta_geoex = f'C:\\Users\\{user}{pasta_extracao_geoex}'
     arq_em_curso = f'{pasta_geoex}ProjetosArquivosEmCurso.csv'
     df_em_curso = tratar_projeto_arquivos(arq_em_curso)
     df_em_curso['JOB_FONTE'] = 'EM_CURSO'

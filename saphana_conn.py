@@ -17,7 +17,7 @@ def conecta_engine_banco_hana():
     """
 
     try:
-        secret_block = Secret.load("saphana-conn-u360477")
+        secret_block = Secret.load("saphana-conn-u470068")
         credentials = secret_block.get()
     except:
         raise ValueError(f"Falha ao tentar ler block secret.")
